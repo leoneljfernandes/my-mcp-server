@@ -253,3 +253,38 @@ def test_role_search_not_starved_by_out_of_role_candidates(
         assert (hits[0].source, hits[0].id) in reg.allowed_skill_ids("backend")
     finally:
         reg.close()
+
+
+def test_vercel_source_excludes_web_design_guidelines_everywhere(registry: SkillRegistry) -> None:
+    vercel_skills = registry.list_skills(source="vercel-agent-skills")
+    ids = {s.id for s in vercel_skills}
+    assert ids == {"vercel-composition-patterns", "vercel-react-best-practices"}
+    assert "web-design-guidelines" not in {
+        h.id for h in registry.search_skills("web design guidelines")
+    }
+    assert all(d.name != "web-design-guidelines" for d in registry.get_native_skill_directories())
+    with pytest.raises(SkillNotFoundError):
+        registry.get_skill("vercel-agent-skills", "web-design-guidelines")
+    with pytest.raises(SkillNotFoundError):
+        registry.get_skill("vercel-agent-skills", "skills/web-design-guidelines/SKILL.md")
+
+
+def test_vercel_discovers_rules_excluding_underscore_files_and_resolves_aliases(
+    registry: SkillRegistry,
+) -> None:
+    rbp = next(
+        s
+        for s in registry.list_skills(source="vercel-agent-skills")
+        if s.id == "vercel-react-best-practices"
+    )
+    assert "skills/react-best-practices/rules/async-parallel.md" in rbp.references
+    assert all(not Path(r).name.startswith("_") for r in rbp.references)
+
+    by_id = registry.get_skill("vercel-agent-skills", "vercel-composition-patterns")
+    by_dir = registry.get_skill("vercel-agent-skills", "composition-patterns")
+    assert by_id == by_dir
+
+    rule = registry.get_skill(
+        "vercel-agent-skills", "skills/react-best-practices/rules/async-parallel.md"
+    )
+    assert "Promise.all" in rule

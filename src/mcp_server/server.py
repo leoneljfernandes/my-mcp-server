@@ -101,9 +101,9 @@ def create_server(
         name="DevTeam Skills MCP",
         instructions=(
             "Fuente única de verdad de estándares y skills de desarrollo "
-            "(obra/superpowers, my_skills, modern-web-guidance). "
+            "(obra/superpowers, my_skills, vercel-agent-skills, modern-web-guidance). "
             "Usá `list_roles` y `get_role_skills` para cargar el contexto base del rol, "
-            "`get_skill` para skills `on_demand` o archivos `references/*.md`, "
+            "`get_skill` para skills `on_demand` o archivos `references/*.md` / `rules/*.md`, "
             "y `search_modern_web_guidance` + `retrieve_modern_web_guidance` antes de implementar UI/web."
         ),
         auth=auth_provider,

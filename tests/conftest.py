@@ -110,6 +110,34 @@ def sample_skills_dir(tmp_path: Path) -> Path:
         "# Responsive Data Table\nUse CSS container queries and sticky headers.\n",
     )
 
+    # 4. vercel-agent-skills (React composition + performance + excluded web-design-guidelines)
+    _write(
+        root / "vercel-agent-skills/skills/composition-patterns/SKILL.md",
+        "---\nname: vercel-composition-patterns\n"
+        "description: React composition patterns to avoid boolean prop proliferation.\n---\n"
+        "# Composition Patterns\nUse compound components and explicit variants.\n",
+    )
+    _write(
+        root / "vercel-agent-skills/skills/react-best-practices/SKILL.md",
+        "---\nname: vercel-react-best-practices\n"
+        "description: React and Next.js performance rules ordered by impact.\n---\n"
+        "# React Best Practices\nEliminate async waterfalls and minimize bundle size.\n",
+    )
+    _write(
+        root / "vercel-agent-skills/skills/react-best-practices/rules/async-parallel.md",
+        "# Async Parallel\nUse Promise.all for independent async operations.\n",
+    )
+    _write(
+        root / "vercel-agent-skills/skills/react-best-practices/rules/_sections.md",
+        "# Internal Sections Index\nInternal build metadata.\n",
+    )
+    _write(
+        root / "vercel-agent-skills/skills/web-design-guidelines/SKILL.md",
+        "---\nname: web-design-guidelines\n"
+        "description: Review UI code for Web Interface Guidelines compliance.\n---\n"
+        "# Web Design Guidelines\nCheck accessibility and form UX.\n",
+    )
+
     _write(
         root / ".sync_meta.json",
         json.dumps(
@@ -118,6 +146,7 @@ def sample_skills_dir(tmp_path: Path) -> Path:
                 "sources": {
                     "superpowers": {"type": "git", "commit": "abc1234"},
                     "my_skills": {"type": "git", "commit": "def5678"},
+                    "vercel-agent-skills": {"type": "git", "commit": "1112223"},
                     "modern-web-guidance": {"type": "npm", "version": "1.0.1"},
                 },
             }

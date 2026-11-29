@@ -35,6 +35,22 @@ MAX_QUERY_LENGTH = 200
 MAX_SEARCH_LIMIT = 25
 MAX_GUIDE_IDS = 5
 
+_EXCLUDED_SKILL_DIRS: dict[SourceName, frozenset[str]] = {
+    "vercel-agent-skills": frozenset({"web-design-guidelines"}),
+}
+
+
+def _is_excluded_path(source: SourceName, source_root: Path, path: Path) -> bool:
+    """Return True if any path segment under ``source_root`` is explicitly excluded."""
+    excluded = _EXCLUDED_SKILL_DIRS.get(source)
+    if not excluded:
+        return False
+    try:
+        rel_parts = path.resolve().relative_to(source_root.resolve()).parts
+    except ValueError:
+        return False
+    return any(part in excluded for part in rel_parts)
+
 _FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", re.DOTALL)
 _SUPERPOWERS_REF_RE = re.compile(r"superpowers:([a-z0-9-]+)")
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
@@ -327,14 +343,17 @@ class SkillRegistry:
         )
 
     def _discover_references(self, source_root: Path, skill_dir: Path) -> tuple[str, ...]:
-        refs_dir = skill_dir / "references"
-        if not refs_dir.is_dir():
-            return ()
         refs: list[str] = []
-        for md_file in sorted(refs_dir.rglob("*.md")):
-            resolved = md_file.resolve()
-            if resolved.is_relative_to(source_root):
-                refs.append(resolved.relative_to(source_root).as_posix())
+        for subdir_name in ("references", "rules"):
+            refs_dir = skill_dir / subdir_name
+            if not refs_dir.is_dir():
+                continue
+            for md_file in sorted(refs_dir.rglob("*.md")):
+                if md_file.name.startswith("_"):
+                    continue
+                resolved = md_file.resolve()
+                if resolved.is_relative_to(source_root):
+                    refs.append(resolved.relative_to(source_root).as_posix())
         return tuple(refs)
 
     def _index_standard_source(self, source: SourceName) -> None:
@@ -347,6 +366,8 @@ class SkillRegistry:
         scan_root = skills_root if skills_root.is_dir() else source_root
 
         for skill_md in sorted(scan_root.rglob("SKILL.md")):
+            if _is_excluded_path(source, source_root, skill_md):
+                continue
             skill_dir = skill_md.parent
             rel_from_scan = skill_dir.relative_to(scan_root)
             category = rel_from_scan.parts[0] if len(rel_from_scan.parts) > 1 else None
@@ -421,6 +442,7 @@ class SkillRegistry:
     def _index_all_sources(self) -> None:
         self._index_standard_source("superpowers")
         self._index_standard_source("my_skills")
+        self._index_standard_source("vercel-agent-skills")
         self._index_modern_web_guidance()
 
     def _build_fts_index(self) -> None:
@@ -475,6 +497,8 @@ class SkillRegistry:
             LOGGER.warning("Ignoring file outside known sources: %s", resolved)
             return None
         source: SourceName = rel_parts[0]
+        if _is_excluded_path(source, self._skills_dir / source, resolved):
+            return None
         return self._read_skill_markdown(source, resolved)
 
     def _expand_pattern(self, pattern: str) -> list[IndexedSkill]:
@@ -765,6 +789,8 @@ class SkillRegistry:
         for rel_candidate in candidates:
             resolved = self._resolve_within_root(rel_candidate, root=source_root)
             if resolved.is_file() and resolved.suffix.lower() == ".md":
+                if _is_excluded_path(typed_source, source_root, resolved):
+                    continue
                 return resolved.read_text(encoding="utf-8")
 
         raise SkillNotFoundError(
@@ -923,7 +949,7 @@ class SkillRegistry:
     def get_native_skill_directories(self) -> list[Path]:
         """Return skill directories compatible with FastMCP v4.2+ `Skill.from_directory`."""
         dirs: list[Path] = []
-        for source in ("superpowers", "my_skills"):
+        for source in ("superpowers", "my_skills", "vercel-agent-skills"):
             for item in self._skills_by_source[source]:
                 if item.absolute_path.name == "SKILL.md":
                     dirs.append(item.absolute_path.parent)
