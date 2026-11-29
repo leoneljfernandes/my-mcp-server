@@ -5,16 +5,18 @@ Tu objetivo es diseñar e implementar un **MCP Server completo ("DevTeam Skills 
 ### Principios de Arquitectura
 - **Desacoplado de LLMs:** Este servidor NO ejecuta modelos de lenguaje ni contiene lógica de agentes. Solo gestiona, sincroniza, indexa y expone skills (archivos Markdown), prompts base y herramientas de consulta.
 - **Configuración declarativa y carga progresiva (*progressive disclosure*):** El mapeo entre roles y skills se define en `config/roles.yaml` separando skills **`core`** (siempre inyectadas al iniciar el rol) y **`on_demand`** (listadas como catálogo con nombre y descripción para que el agente las cargue con `get_skill` solo cuando la subtarea las requiera). Esto evita saturar la ventana de contexto y permite evolucionar `my_skills` sin tocar código Python.
-- **Complementariedad y jerarquía de precedencia:** Las 3 fuentes cumplen roles distintos y se complementan. Tanto `get_role_skills` como `bootstrap_agent` deben incluir una regla de precedencia explícita:
+- **Complementariedad y jerarquía de precedencia:** Las 4 fuentes cumplen roles distintos y se complementan. Tanto `get_role_skills` como `bootstrap_agent` deben incluir una regla de precedencia explícita:
   1. **`obra/superpowers` (Proceso e ingeniería):** gobierna *cómo* trabaja el agente (brainstorming, planificación, TDD, debugging sistemático, verificación antes de cerrar y code review).
-  2. **`my_skills` (Arquitectura y decisiones de stack):** gobierna *con qué y cómo* se construye el proyecto (scaffolding, FastAPI, PostgreSQL/SQLAlchemy/Alembic, React, observabilidad y testing).
-  3. **`modern-web-guidance` (Plataforma web moderna):** gobierna *qué APIs nativas* de HTML/CSS/JS usar en el navegador, adaptándolas al stack de `my_skills` sin degradar a patrones o librerías obsoletas.
+  2. **`modern-web-guidance` (Plataforma web moderna):** gobierna *qué APIs nativas* de HTML/CSS/JS usar en el navegador, adaptándolas sin degradar a patrones o librerías obsoletas.
+  3. **`vercel-agent-skills` (Patrones generales de React):** gobierna composición (`vercel-composition-patterns`) y rendimiento React/Next.js (`vercel-react-best-practices`, con `rules/*.md` bajo demanda; excluye `web-design-guidelines` para no solapar con `modern-web-guidance`).
+  4. **`my_skills` (Contratos e integración del stack propio):** gobierna backend FastAPI, PostgreSQL/SQLAlchemy/Alembic, observabilidad, testing y contratos frontend SPA/FastAPI (`building-axios-clients`, `routing-with-react-router`, `handling-react-errors`, `using-react-19-actions`, `choosing-ssr-or-spa`).
 
 ### Fuentes de Skills a Integrar
-El servidor carga skills locales almacenadas en `./skills_store/` (excluida en `.gitignore`) provenientes de 3 fuentes:
+El servidor carga skills locales almacenadas en `./skills_store/` (excluida en `.gitignore`) provenientes de 4 fuentes:
 1. `superpowers` (`https://github.com/obra/superpowers`): metodología de ingeniería (`skills/<nombre>/SKILL.md`).
 2. `modern-web-guidance` (paquete npm `modern-web-guidance`, descargado como tarball `.tgz` desde `https://registry.npmjs.org/modern-web-guidance/latest` en Python puro con `urllib`/`tarfile`): contiene las guías **ya compiladas** (sin macros de transclusión sin expandir como `{{ FEATURE_FALLBACKS(...) }}` del repo `-src`) y su índice de búsqueda, sin requerir Node.js ni `npx` en el servidor ni en el contenedor Docker.
-3. `my_skills` (`https://github.com/leoneljfernandes/my_skills`): decisiones de arquitectura, scaffolding, backend, frontend, bases de datos, observabilidad y testing (`skills/<categoria>/<nombre>/SKILL.md` y sus archivos auxiliares bajo `references/*.md`).
+3. `vercel-agent-skills` (`https://github.com/vercel-labs/agent-skills`): patrones de composición y performance de React/Next.js (`skills/<nombre>/SKILL.md` y archivos auxiliares bajo `rules/*.md`, excluyendo `web-design-guidelines`).
+4. `my_skills` (`https://github.com/leoneljfernandes/my_skills`): decisiones de arquitectura, scaffolding, backend, contratos frontend SPA/FastAPI, bases de datos, observabilidad y testing (`skills/<categoria>/<nombre>/SKILL.md` y sus archivos auxiliares bajo `references/*.md`).
 
 Creá un script `scripts/sync_skills.py` idempotente y resiliente que:
 - Para los repos git (`superpowers` y `my_skills`): clone con `--depth 1` si no existen, o actualice con `git fetch --depth 1 origin && git reset --hard FETCH_HEAD` (evita fallos de `--ff-only` ante historiales shallow/rebased). Si `GITHUB_TOKEN` está definido (útil si `my_skills` pasa a privado), pasarlo sin grabarlo en `.git/config` ni loguearlo.

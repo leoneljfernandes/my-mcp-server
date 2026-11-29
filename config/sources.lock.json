@@ -7,5 +7,8 @@
   },
   "modern-web-guidance": {
     "version": "1.0.1"
+  },
+  "vercel-agent-skills": {
+    "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb"
   }
 }

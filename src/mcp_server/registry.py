@@ -97,15 +97,16 @@ DEFAULT_PRECEDENCE_RULES = (
     """### Jerarquía de Precedencia entre Fuentes
 Cada fuente responde una pregunta distinta; se complementan, no compiten.
 1. **obra/superpowers — cómo trabajás:** brainstorming, planes, TDD, debugging sistemático, verificación y code review. Aplica a todos los roles.
-2. **modern-web-guidance — fuente principal en código de cliente:** para HTML, CSS, JS de navegador, formularios, accesibilidad, rendimiento web y seguridad de cliente, la guía decide la API o el patrón de plataforma. Se consulta antes de implementar.
-3. **my_skills — cómo encaja en el stack:** decide la arquitectura (React 19 + React Router data mode + Axios, FastAPI, PostgreSQL/SQLAlchemy/Alembic, observabilidad, testing). En el cliente integra el patrón de modern-web-guidance en esa arquitectura; fuera del navegador es la autoridad técnica.
+2. **modern-web-guidance — autoridad de plataforma web en cliente:** para HTML, CSS, JS de navegador, formularios nativos, accesibilidad, Core Web Vitals (LCP, INP, CLS) y seguridad de cliente, la guía decide la API o el patrón nativo. Se consulta antes de implementar.
+3. **vercel-agent-skills — patrones generales de React:** `vercel-composition-patterns` decide diseño y composición de componentes React; `vercel-react-best-practices` decide eliminación de waterfalls, tamaño de bundle y re-renders (cargar `rules/*.md` puntuales vía `get_skill`, nunca volcar `AGENTS.md`). En proyectos **Vite SPA + React Router** se ignoran las reglas exclusivas de Next.js App Router / RSC; en proyectos **Next.js** se aplica completo.
+4. **my_skills — contratos del stack propio:** en cliente cubre la decisión SPA/SSR (`choosing-ssr-or-spa`) y la integración Vite SPA + FastAPI (`building-axios-clients`, `routing-with-react-router`, `handling-react-errors`, `using-react-19-actions`); en proyectos **Next.js App Router** no cargar React Router ni `handling-react-errors` de SPA y consultar la documentación versionada del proyecto (`node_modules/next/dist/docs/` si existe); fuera del navegador es la autoridad técnica (FastAPI, PostgreSQL/SQLAlchemy/Alembic, observabilidad, testing).
 
 Desempates en el cliente:
 - **Formularios:** formato y obligatoriedad con validación nativa (`required`, `type`, `pattern`, `:user-invalid` + puente a `aria-invalid`) según modern-web-guidance; errores de negocio (422/409) como estado de la action según `using-react-19-actions`, pintados en el mismo lugar del campo.
-- **Rendimiento:** carga, prioridad de recursos, INP y long tasks según modern-web-guidance; re-renders, memoización y virtualización de listas interactivas según `optimizing-react-renders`.
+- **Rendimiento:** carga, prioridad de recursos, INP y long tasks según modern-web-guidance; waterfalls asíncronos, tamaño de bundle y re-renders de React según `vercel-react-best-practices` (ignorando reglas exclusivas de Next.js/RSC cuando el proyecto sea SPA Vite).
 - **Seguridad:** CSP, Trusted Types, sanitización de HTML y passkeys según modern-web-guidance; tokens (access en memoria, refresh en cookie httpOnly) y refresh según `building-axios-clients`.
-- **Navegación:** View Transitions según modern-web-guidance, activadas desde el router de `routing-with-react-router`.
-- Si no se pueden conciliar: la API de plataforma la decide modern-web-guidance y la estructura my_skills; si aun así chocan, anotalo en el plan y escalalo al supervisor.
+- **Navegación:** View Transitions según modern-web-guidance, activadas desde el router de `routing-with-react-router` en SPA (o desde App Router en Next.js).
+- Si no se pueden conciliar: la API de plataforma la decide modern-web-guidance, los patrones generales de React `vercel-agent-skills` y el contrato del stack `my_skills`; si aun así chocan, anotalo en el plan y escalalo al supervisor.
 """
 )
 

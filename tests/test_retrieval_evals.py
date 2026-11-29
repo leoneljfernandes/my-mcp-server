@@ -50,6 +50,17 @@ def test_all_roles_loaded_from_real_corpus(real_registry: SkillRegistry) -> None
         ("sqlalchemy async session pool pgbouncer", "my_skills", "configuring-sqlalchemy-sessions"),
         ("react router data mode loader", "my_skills", "routing-with-react-router"),
         ("opentelemetry tracing spans fastapi", "my_skills", "tracing-with-opentelemetry"),
+        # vercel-agent-skills
+        (
+            "compound components boolean prop proliferation react",
+            "vercel-agent-skills",
+            "vercel-composition-patterns",
+        ),
+        (
+            "eliminate waterfalls bundle size rerender react",
+            "vercel-agent-skills",
+            "vercel-react-best-practices",
+        ),
     ],
 )
 def test_search_skills_top3_retrieval(
@@ -103,3 +114,9 @@ def test_role_search_has_no_web_guidance_noise(
 def test_frontend_form_validation_surfaces_web_guidance(real_registry: SkillRegistry) -> None:
     hits = real_registry.search_skills("validate input after interaction form", role="frontend", limit=3)
     assert "validate-input-after-interaction" in [h.id for h in hits]
+
+
+def test_real_vercel_excludes_web_design_guidelines(real_registry: SkillRegistry) -> None:
+    ids = {s.id for s in real_registry.list_skills(source="vercel-agent-skills")}
+    assert {"vercel-composition-patterns", "vercel-react-best-practices"}.issubset(ids)
+    assert "web-design-guidelines" not in ids

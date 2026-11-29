@@ -37,15 +37,16 @@ El servidor no ejecuta nada ni modifica datos: todas sus tools son de solo lectu
 | CI/CD | GitHub Actions | Tests, evals de recuperación, deploy y actualización semanal |
 | Despliegue | Google Cloud Run o Render | Destinos soportados por el workflow de deploy |
 
-## Las tres fuentes de skills
+## Las cuatro fuentes de skills
 
 Cada fuente responde una pregunta distinta. Se complementan, no compiten.
 
 | Fuente | Responde | Origen |
 |---|---|---|
 | `superpowers` | **Cómo trabajás**: brainstorming, planes, TDD, debugging, verificación, code review | [obra/superpowers](https://github.com/obra/superpowers) |
-| `my_skills` | **Cómo encaja en el stack**: arquitectura y decisiones de FastAPI, PostgreSQL, React 19 y observabilidad | [leoneljfernandes/my_skills](https://github.com/leoneljfernandes/my_skills) |
 | `modern-web-guidance` | **Qué API nativa usar** en el navegador: 210 guías de HTML, CSS, JS, accesibilidad, rendimiento y seguridad | paquete npm `modern-web-guidance` |
+| `vercel-agent-skills` | **Patrones generales de React**: composición de componentes y reglas de rendimiento (`rules/*.md` bajo demanda; excluye `web-design-guidelines`) | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
+| `my_skills` | **Cómo encaja en el stack propio**: FastAPI, PostgreSQL, observabilidad, testing y contratos frontend SPA/FastAPI | [leoneljfernandes/my_skills](https://github.com/leoneljfernandes/my_skills) |
 
 ### Skills de `superpowers` (proceso)
 
@@ -76,14 +77,11 @@ Cada fuente responde una pregunta distinta. Se complementan, no compiten.
 | Base de datos | `modeling-postgres-with-sqlalchemy` | Modelos SQLAlchemy 2.0, índices, restricciones, transacciones |
 | | `configuring-sqlalchemy-sessions` | Engine, pool y sesiones async |
 | | `migrating-with-alembic` | Migraciones seguras y reversibles |
-| Frontend | `architecting-react-apps` | Estructura por features, hooks, composición |
-| | `routing-with-react-router` | React Router en modo data (loaders, actions, rutas protegidas) |
+| Frontend | `routing-with-react-router` | React Router en modo data (loaders, actions, rutas protegidas) |
 | | `using-react-19-actions` | Formularios y mutaciones con Actions de React 19 |
-| | `building-axios-clients` | Cliente HTTP, refresh de tokens, reintentos, errores tipados |
-| | `handling-react-errors` | Error Boundaries y reporte de errores |
-| | `optimizing-react-renders` | Cuándo memoizar y cuándo no |
-| | `choosing-ssr-or-spa` | SPA contra SSR |
-| | `vercel-index` | Elegir skills oficiales de Vercel |
+| | `building-axios-clients` | Cliente HTTP, frontera `src/features` + `src/lib/http`, refresh de tokens, reintentos, errores tipados |
+| | `handling-react-errors` | Error Boundaries y reporte de errores en SPA |
+| | `choosing-ssr-or-spa` | Decisión neutral entre Vite SPA, React Router framework mode y Next.js |
 | Observabilidad | `exposing-prometheus-metrics` | Métricas RED y de negocio, cardinalidad de labels |
 | | `logging-json-to-loki` | Logs JSON correlacionados con trazas |
 | | `tracing-with-opentelemetry` | Trazas distribuidas hacia Tempo |
@@ -104,7 +102,7 @@ Cada rol tiene `core` (se inyecta siempre) y `on_demand` (se anuncia como catál
 | `supervisor` | Arquitectura, planes, requisitos de seguridad antes de delegar | brainstorming, writing-plans, dispatching-parallel-agents, scaffolding-fastapi-backends | No |
 | `db` | PostgreSQL, SQLAlchemy, Alembic | TDD, verification, todas las de `database/*` | No |
 | `backend` | FastAPI seguro por defecto | TDD, debugging, layering, errores, seguridad | No |
-| `frontend` | React y plataforma web | TDD, debugging, architecting-react-apps, handling-react-errors | **Sí** |
+| `frontend` | React (SPA o Next.js) y plataforma web | TDD, debugging, `vercel-composition-patterns` (el resto `on_demand` por stack) | **Sí** |
 | `qa` | Testing y revisión | requesting-code-review, `testing/*`, seguridad | **Sí** |
 | `security` | Auditoría AppSec previa al PR | code review, debugging, referencia de seguridad | **Sí** |
 | `observability` | Métricas, logs, trazas, SLOs | TDD, debugging, `observability/*` | No |
@@ -113,14 +111,14 @@ El flag `web_guidance: true` decide si las guías de `modern-web-guidance` entra
 
 ## Decisiones técnicas y de arquitectura
 
-**Tres fuentes, una jerarquía de precedencia.** Se inyecta en cada bundle de rol. En código de cliente, `modern-web-guidance` es la fuente principal y decide la API de plataforma; `my_skills` decide cómo se integra en la arquitectura; `superpowers` gobierna el proceso. Desempates:
+**Cuatro fuentes, una jerarquía de precedencia.** Se inyecta en cada bundle de rol. En código de cliente, `modern-web-guidance` decide la API de plataforma web; `vercel-agent-skills` decide composición y rendimiento general de React (omitiendo reglas exclusivas de Next.js/RSC en Vite SPA); `my_skills` decide los contratos de integración con FastAPI y la decisión SPA/SSR; `superpowers` gobierna el proceso. Desempates:
 
-| Tema | Decide la plataforma (`modern-web-guidance`) | Decide el stack (`my_skills`) |
+| Tema | Decide la plataforma (`modern-web-guidance`) | Decide React / el stack (`vercel-agent-skills` / `my_skills`) |
 |---|---|---|
 | Formularios | Validación nativa: `required`, `pattern`, `:user-invalid` | Errores 422/409 como estado de la action (`using-react-19-actions`) |
-| Rendimiento | Carga, prioridad de recursos, INP | Re-renders y memoización (`optimizing-react-renders`) |
+| Rendimiento | Carga, prioridad de recursos, INP | Waterfalls, bundle y re-renders (`vercel-react-best-practices`, sin reglas Next.js/RSC en SPA) |
 | Seguridad del cliente | CSP, Trusted Types, sanitización, passkeys | Tokens en memoria y refresh en cookie httpOnly (`building-axios-clients`) |
-| Navegación | View Transitions | Se activan desde el router (`routing-with-react-router`) |
+| Navegación | View Transitions | Se activan desde el router (`routing-with-react-router` en SPA o App Router en Next.js) |
 
 Si no se pueden conciliar, se anota en el plan y se escala al supervisor.
 
@@ -136,6 +134,7 @@ Si no se pueden conciliar, se anota en el plan y se escala al supervisor.
 
 **Fuentes fijadas en `config/sources.lock.json`.**
 - `superpowers`: commit exacto.
+- `vercel-agent-skills`: commit exacto (`web-design-guidelines` excluida para no solapar con `modern-web-guidance`).
 - `modern-web-guidance`: versión exacta, con verificación de integridad del tarball.
 - `my_skills`: sigue la rama `main`, por decisión del equipo (se actualiza en cuanto se publica). Si falta una entrada en el lock, el sync falla en lugar de traer lo último.
 
