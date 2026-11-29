@@ -194,7 +194,11 @@ def test_update_lock_writes_resolved_refs(
     monkeypatch.setattr(
         sync_mod,
         "GIT_SOURCES",
-        {"superpowers": local_repo_two_commits.url, "my_skills": local_repo_two_commits.url},
+        {
+            "superpowers": local_repo_two_commits.url,
+            "my_skills": local_repo_two_commits.url,
+            "vercel-agent-skills": local_repo_two_commits.url,
+        },
     )
     first_sha, second_sha = local_repo_two_commits.shas
     lock_path = tmp_path / "lock.json"
@@ -203,6 +207,7 @@ def test_update_lock_writes_resolved_refs(
             {
                 "superpowers": {"ref": first_sha},
                 "my_skills": {"ref": "main"},
+                "vercel-agent-skills": {"ref": first_sha},
                 "modern-web-guidance": {"version": "1.0.0"},
             }
         ),
@@ -219,6 +224,7 @@ def test_update_lock_writes_resolved_refs(
     new_lock: dict[str, Any] = json.loads(lock_path.read_text(encoding="utf-8"))
     assert new_lock["superpowers"] == {"ref": second_sha}
     assert new_lock["my_skills"] == {"ref": "main"}
+    assert new_lock["vercel-agent-skills"] == {"ref": second_sha}
     assert new_lock["modern-web-guidance"] == {"version": "9.9.9"}
 
 
@@ -267,3 +273,48 @@ def test_main_returns_1_on_incomplete_lock(tmp_path: Path) -> None:
     lock_path = tmp_path / "lock.json"
     lock_path.write_text('{"superpower": {"ref": "abc"}}', encoding="utf-8")
     assert main(["--skills-dir", str(tmp_path / "store"), "--lock", str(lock_path)]) == 1
+
+
+def test_sync_all_fails_closed_when_vercel_missing_from_lock(
+    tmp_path: Path, local_repo_two_commits: LocalRepo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        sync_mod,
+        "GIT_SOURCES",
+        {**sync_mod.GIT_SOURCES, "vercel-agent-skills": local_repo_two_commits.url},
+    )
+    with pytest.raises(ValueError, match="vercel-agent-skills"):
+        sync_mod.sync_all(
+            tmp_path / "store",
+            sources=["vercel-agent-skills"],
+            lock={"superpowers": {"ref": local_repo_two_commits.shas[0]}},
+        )
+
+
+def test_update_lock_pins_vercel_agent_skills_commit_sha(
+    tmp_path: Path, local_repo_two_commits: LocalRepo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        sync_mod,
+        "GIT_SOURCES",
+        {**sync_mod.GIT_SOURCES, "vercel-agent-skills": local_repo_two_commits.url},
+    )
+    first_sha, second_sha = local_repo_two_commits.shas
+    lock_path = tmp_path / "lock.json"
+    lock_path.write_text(
+        json.dumps({"vercel-agent-skills": {"ref": first_sha}}), encoding="utf-8"
+    )
+    rc = main(
+        [
+            "--skills-dir",
+            str(tmp_path / "store"),
+            "--lock",
+            str(lock_path),
+            "--source",
+            "vercel-agent-skills",
+            "--update-lock",
+        ]
+    )
+    assert rc == 0
+    updated = json.loads(lock_path.read_text(encoding="utf-8"))
+    assert updated["vercel-agent-skills"] == {"ref": second_sha}
