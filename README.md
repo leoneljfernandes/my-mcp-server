@@ -6,7 +6,7 @@ Servidor MCP que le da a un equipo de agentes de desarrollo una **fuente única 
 
 1. [Qué problema resuelve](#qué-problema-resuelve)
 2. [Tecnologías](#tecnologías)
-3. [Las tres fuentes de skills](#las-tres-fuentes-de-skills)
+3. [Las cuatro fuentes de skills](#las-cuatro-fuentes-de-skills)
 4. [Roles y qué skills recibe cada uno](#roles-y-qué-skills-recibe-cada-uno)
 5. [Decisiones técnicas y de arquitectura](#decisiones-técnicas-y-de-arquitectura)
 6. [Cómo consumir el servidor, paso a paso](#cómo-consumir-el-servidor-paso-a-paso)
@@ -126,7 +126,7 @@ Si no se pueden conciliar, se anota en el plan y se escala al supervisor.
 
 **Integridad de roles verificada en CI.** `check_role_integrity` falla si un rol referencia una ruta que no existe, o si una skill del rol exige (`REQUIRED`) otra que ese rol no puede ver.
 
-**Búsqueda con alcance por rol.** `search_skills(query, role=...)` busca solo dentro de lo que ese rol puede ver, sin tope de candidatos, para que el ruido de otras áreas (por ejemplo 210 guías web en una consulta de base de datos) no desplace resultados. Sin `role`, busca en las tres fuentes.
+**Búsqueda con alcance por rol.** `search_skills(query, role=...)` busca solo dentro de lo que ese rol puede ver, sin tope de candidatos, para que el ruido de otras áreas (por ejemplo 210 guías web en una consulta de base de datos) no desplace resultados. Sin `role`, busca en las cuatro fuentes.
 
 **Costo de contexto visible.** Cada skill reporta `token_estimate` y cada rol `core_tokens`, para decidir qué cargar sin sorpresas.
 
@@ -162,7 +162,7 @@ No necesita clave.
 2. Instalá dependencias y descargá las skills:
    ```bash
    uv sync
-   uv run python scripts/sync_skills.py     # deja las tres fuentes en ./skills_store
+   uv run python scripts/sync_skills.py     # deja las cuatro fuentes en ./skills_store
    ```
 3. Registralo en tu cliente. Con Claude Code:
    ```bash
