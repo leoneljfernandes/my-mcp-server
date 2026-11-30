@@ -6,8 +6,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SourceName = Literal["superpowers", "modern-web-guidance", "my_skills"]
-VALID_SOURCES: tuple[SourceName, ...] = ("superpowers", "modern-web-guidance", "my_skills")
+SourceName = Literal["superpowers", "modern-web-guidance", "my_skills", "vercel-agent-skills"]
+VALID_SOURCES: tuple[SourceName, ...] = (
+    "superpowers",
+    "modern-web-guidance",
+    "my_skills",
+    "vercel-agent-skills",
+)
 
 
 class SkillRegistryError(Exception):

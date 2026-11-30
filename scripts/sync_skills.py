@@ -3,7 +3,8 @@
 Sources synced into ``skills_store/``:
 1. ``superpowers`` (git): https://github.com/obra/superpowers
 2. ``my_skills`` (git): https://github.com/leoneljfernandes/my_skills
-3. ``modern-web-guidance`` (npm tarball): compiled guides + search index in pure Python
+3. ``vercel-agent-skills`` (git): https://github.com/vercel-labs/agent-skills
+4. ``modern-web-guidance`` (npm tarball): compiled guides + search index in pure Python
    (no Node.js / npx required, no unexpanded transclusion macros).
 """
 
@@ -33,6 +34,7 @@ LOGGER = logging.getLogger("sync_skills")
 GIT_SOURCES: dict[str, str] = {
     "superpowers": "https://github.com/obra/superpowers.git",
     "my_skills": "https://github.com/leoneljfernandes/my_skills.git",
+    "vercel-agent-skills": "https://github.com/vercel-labs/agent-skills.git",
 }
 
 NPM_PACKAGE_NAME = "modern-web-guidance"
@@ -77,7 +79,7 @@ def _run_git(args: list[str], *, cwd: Path | None, env: dict[str, str]) -> str:
 
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
 DEFAULT_LOCK_PATH = Path(__file__).resolve().parent.parent / "config" / "sources.lock.json"
-ALL_SOURCES = ("superpowers", "my_skills", "modern-web-guidance")
+ALL_SOURCES = ("superpowers", "my_skills", "vercel-agent-skills", "modern-web-guidance")
 
 
 def load_lock(path: Path) -> dict[str, dict[str, str]]:
@@ -322,6 +324,8 @@ def _write_lock(
         new["superpowers"] = {"ref": str(resolved["superpowers"]["commit"])}
     if "my_skills" in selected:
         new["my_skills"] = dict(old.get("my_skills", {"ref": "main"}))
+    if "vercel-agent-skills" in selected:
+        new["vercel-agent-skills"] = {"ref": str(resolved["vercel-agent-skills"]["commit"])}
     if "modern-web-guidance" in selected:
         new["modern-web-guidance"] = {"version": str(resolved["modern-web-guidance"]["version"])}
     path.write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8")
@@ -339,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--source",
         action="append",
-        choices=["superpowers", "my_skills", "modern-web-guidance"],
+        choices=list(ALL_SOURCES),
         help="Sync only specific source(s); repeatable",
     )
     parser.add_argument(
