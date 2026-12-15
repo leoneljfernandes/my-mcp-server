@@ -1,14 +1,14 @@
 {
   "superpowers": {
-    "ref": "22f0b463e7a5e579904dd6211a520321035526f7"
+    "ref": "522986dabe61efd8bee711a6ffe30df679cf6195"
   },
   "my_skills": {
     "ref": "main"
   },
   "modern-web-guidance": {
-    "version": "1.0.1"
+    "version": "1.0.5"
   },
   "vercel-agent-skills": {
-    "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb"
+    "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97"
   }
 }
